@@ -1,65 +1,140 @@
-import Image from "next/image";
+"use client";
+
+import { products } from "@/data/products";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+import ProductBottleScroll from "@/components/ProductBottleScroll";
+import DetailsSection from "@/components/DetailsSection";
+import FreshnessSection from "@/components/FreshnessSection";
+import BuyNowSection from "@/components/BuyNowSection";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowLeft, ArrowRight, ChevronRight } from "lucide-react";
+import { useEffect, useState } from "react";
+import clsx from "clsx";
 
 export default function Home() {
+  const [currentProductIndex, setCurrentProductIndex] = useState(0);
+  const product = products[currentProductIndex];
+
+  // Scroll Reset on change
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [currentProductIndex]);
+
+  const handleNext = () => {
+    setCurrentProductIndex((prev) => (prev + 1) % products.length);
+  };
+
+  const handlePrev = () => {
+    setCurrentProductIndex((prev) => (prev - 1 + products.length) % products.length);
+  };
+
+  const setIndex = (index: number) => {
+    setCurrentProductIndex(index);
+  }
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <main className="min-h-screen transition-colors duration-1000 ease-in-out" style={{
+      // We set the background logic in globals.css to read from body or here
+      // But for transitions, we can also apply it to the main container
+      backgroundColor: "var(--background)"
+    }}>
+      <Navbar />
+
+      {/* Global Theme Styles Injection */}
+      <style jsx global>{`
+        body {
+            --product-gradient: ${product.gradient};
+        }
+      `}</style>
+
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={product.id}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.8 }}
+        >
+          {/* 1. Scrollytelling Section */}
+          <div className="relative">
+            <ProductBottleScroll product={product} />
+          </div>
+
+          {/* 2. Details Section */}
+          <div className="bg-white dark:bg-black relative z-10 rounded-t-[3rem] -mt-24 shadow-[0_-20px_40px_rgba(0,0,0,0.1)]">
+            <DetailsSection product={product} />
+          </div>
+
+          {/* 3. Freshness Section */}
+          <div className="bg-white dark:bg-black relative z-10">
+            <FreshnessSection product={product} />
+          </div>
+
+          {/* 4. Buy Now Section */}
+          <div className="bg-gray-50 dark:bg-zinc-900 relative z-10 pb-24">
+            <BuyNowSection product={product} />
+
+            {/* Slanted Next Button */}
+            <div className="max-w-4xl mx-auto px-6 mt-12 mb-24 relative group cursor-pointer" onClick={handleNext}>
+              <div
+                className="absolute inset-0 transform -skew-x-12 translate-y-2 translate-x-2 rounded-xl transition-transform group-hover:translate-y-3 group-hover:translate-x-3"
+                style={{ backgroundColor: products[(currentProductIndex + 1) % products.length].themeColor, opacity: 0.3 }}
+              />
+              <div
+                className="relative h-32 flex items-center justify-between p-8 transform -skew-x-12 rounded-xl text-white overflow-hidden transition-all group-hover:-translate-y-1 group-hover:-translate-x-1 hover:shadow-2xl"
+                style={{ background: products[(currentProductIndex + 1) % products.length].gradient }}
+              >
+                <div>
+                  <p className="font-bold opacity-80 uppercase tracking-widest text-sm mb-1">Next Flavor</p>
+                  <h3 className="text-3xl font-black">{products[(currentProductIndex + 1) % products.length].name}</h3>
+                </div>
+                <ChevronRight size={48} className="transition-transform group-hover:translate-x-2" />
+              </div>
+            </div>
+          </div>
+
+          <Footer />
+        </motion.div>
+      </AnimatePresence>
+
+      {/* Fixed Navigation Controls */}
+      <div className="fixed bottom-8 left-0 right-0 z-50 flex justify-center items-center pointer-events-none">
+        <div className="flex items-center gap-4 bg-black/80 backdrop-blur-md p-2 rounded-full pointer-events-auto shadow-2xl border border-white/10">
+          {products.map((p, i) => (
+            <button
+              key={p.id}
+              onClick={() => setIndex(i)}
+              className={clsx(
+                "px-4 py-2 rounded-full text-sm font-bold transition-all",
+                currentProductIndex === i
+                  ? "bg-white text-black shadow-lg"
+                  : "text-gray-400 hover:text-white"
+              )}
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+              {p.name.split(" ")[1]} {/* Displays 'Mango', 'Chocolate' etc. */}
+            </button>
+          ))}
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+      </div>
+
+      <div className="fixed top-1/2 left-8 -translate-y-1/2 z-40 hidden md:block">
+        <button
+          onClick={handlePrev}
+          className="p-3 rounded-full bg-black/20 hover:bg-black/40 backdrop-blur-md text-white transition-all hover:scale-110 border border-white/10"
+        >
+          <ArrowLeft size={24} />
+        </button>
+      </div>
+
+      <div className="fixed top-1/2 right-8 -translate-y-1/2 z-40 hidden md:block">
+        <button
+          onClick={handleNext}
+          className="p-3 rounded-full bg-black/20 hover:bg-black/40 backdrop-blur-md text-white transition-all hover:scale-110 border border-white/10"
+        >
+          <ArrowRight size={24} />
+        </button>
+      </div>
+    </main>
   );
 }
